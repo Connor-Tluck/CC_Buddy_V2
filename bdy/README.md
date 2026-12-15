@@ -17,7 +17,7 @@ That loads the mod for one session. It needs the fullscreen layout
 | --- | --- |
 | `/bdy` | open the selection screen |
 | `/bdy cat` or `/bdy Miso` | choose one directly |
-| `/bdy pet`, or click your buddy | hearts and an animation, then it speaks |
+| `/bdy pet`, or click your buddy | a cuddle with hearts, then it speaks; the next time, a dance |
 | `/bdy off` | put it away |
 
 On the selection screen: left and right to look, space to pet, Enter to choose,
@@ -39,4 +39,4 @@ If the window has room for one buddy only, the built-in one keeps its place.
 ## Adding an animal
 
 Add an entry to `ANIMALS` in `hooks/animals.ts`. Art is at most 18 columns by 5
-rows, with `@` for each eye. Then run `claude plugin test bdy`.
+rows at rest (6 in motion), with `@` for each eye and `%` for the mouth. Then run `claude plugin test bdy`.

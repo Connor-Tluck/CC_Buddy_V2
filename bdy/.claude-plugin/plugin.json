@@ -1,6 +1,6 @@
 {
   "name": "bdy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pick an animated animal friend with /bdy. It lives to the right of the prompt.",
   "types": "./types/index.d.ts"
 }

@@ -7,7 +7,7 @@ import type { ClientModule } from 'claude-code'
 import type { Animal } from './animals'
 import { ANIMALS, ART_WIDTH, STARS, STAT_NAMES, findAnimal, frameRows } from './animals'
 import type { Life } from './life'
-import { HEART, TICK_MS, drawing, heartRows, newLife, noise, pet, step } from './life'
+import { HEART, TICK_MS, drawing, heartRows, isAtRest, newLife, noise, pet, step } from './life'
 
 type Props = { active: string | null }
 type State = { life: Life; tick: number; selected: number }
@@ -97,15 +97,16 @@ const Picker: ClientModule<Props, State> = (props, surface) => {
     }
     const stroke = (): void => {
       const now = surface.state ?? first
-      if (now.selected === OFF) return
-      pet(now.life)
+      const animal = ANIMALS[now.selected]
+      if (!animal) return
+      pet(now.life, animal)
       surface.setState({ ...now })
     }
 
     surface.every(TICK_MS, () => {
       const now = surface.state ?? first
       const animal = ANIMALS[now.selected]
-      if (surface.isMotionReduced && now.life.mode === 'idle') return
+      if (surface.isMotionReduced && isAtRest(now.life)) return
       if (animal) step(now.life, animal)
       surface.setState({ ...now, tick: now.tick + 1 })
     })
@@ -217,9 +218,9 @@ const Picker: ClientModule<Props, State> = (props, surface) => {
     put(x, line(0), '★'.repeat(STARS[animal.rarity]), { color: animal.color })
     put(x + inside - animal.season.length, line(0), animal.season)
 
-    const art = isSelected ? drawing(life, animal) : frameRows(animal, animal.idle, restingEye(animal, place.index))
+    const art = isSelected ? drawing(life, animal) : frameRows(animal, { art: animal.idle }, restingEye(animal, place.index))
     const artLeft = Math.round(middle - ART_WIDTH / 2)
-    art.forEach((row, offset) => put(artLeft, line(2 + offset), row))
+    art.forEach((row, offset) => put(artLeft, line(1 + offset), row))
 
     put(x, line(8), animal.name, { bold: true })
     put(x, line(9), `${animal.rarity} ${animal.species}`, { color: animal.color })

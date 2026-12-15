@@ -10,8 +10,8 @@ registerHooks({
     next(/^\.\/(animals|life)$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 })
 
-const { ANIMALS, ART_WIDTH, STARS, STAT_NAMES, frameRows } = await import('../bdy/hooks/animals.ts')
-const { HEART, TICK_MS, heartRows } = await import('../bdy/hooks/life.ts')
+const { ANIMALS, ART_ROWS, ART_WIDTH, STARS, STAT_NAMES, frameRows, stepAt, ticksOf } = await import('../bdy/hooks/animals.ts')
+const { HEART, TICK_MS, danceOf, heartRows, petStep, withNotes } = await import('../bdy/hooks/life.ts')
 
 const CW = 8.4 // one terminal cell
 const CH = 17
@@ -19,7 +19,6 @@ const COLUMNS = 38
 const ROWS = 22
 const CARD = { left: 2, top: 2, width: 34, rows: 18 }
 const HEART_ROWS = 5
-const PET_TICKS = 14
 const INK = '#eef0fb'
 
 const escape = text =>
@@ -35,24 +34,33 @@ const text = (column, row, words, attributes = '') => {
   return `<text x="${xs}" y="${num((row + 0.75) * CH)}" ${attributes}>${escape(cells.map(([c]) => c).join(''))}</text>`
 }
 
-/** The loop a card plays: idle, a blink, each little move, then a petting. */
+/** The loop a card plays: idle, each little move, a cuddle, then its dance. */
 const timeline = animal => {
   const ticks = []
-  const add = (count, art, eye, petAge = null) => {
-    for (let i = 0; i < count; i += 1) {
-      ticks.push({ art, eye, petAge: petAge === null ? null : petAge + i })
-    }
-  }
   const { open, blink, happy } = animal.eyes
-  add(8, animal.idle, open)
-  add(1, animal.idle, blink)
-  add(6, animal.idle, open)
-  for (const move of animal.moves) {
-    for (const art of move) add(2, art, open)
-    add(6, animal.idle, open)
+  const add = (pose, eyes, age = null, end = null) =>
+    ticks.push({ rows: frameRows(animal, pose, pose.eyes ?? eyes, pose.mouth), age, end })
+  const rest = () => {
+    for (let i = 0; i < 6; i += 1) add({ art: animal.idle }, i === 3 ? blink : open)
   }
-  for (let age = 0; age < PET_TICKS; age += 2) {
-    add(2, animal.pet[(age / 2) % animal.pet.length], happy, age)
+
+  rest()
+  for (const move of animal.moves) {
+    for (let i = 0; i < ticksOf(move); i += 1) add(stepAt(move, i), open)
+    rest()
+  }
+
+  const { intro, loop, outro } = animal.cuddle
+  const end = ticksOf(intro) + 2 * ticksOf(loop)
+  for (let age = 0; age < end + ticksOf(outro); age += 1) {
+    add(petStep(animal.cuddle, age, end), happy, age, end)
+  }
+  rest()
+
+  const dance = danceOf(animal)
+  for (let i = 0; i < ticksOf(dance); i += 1) {
+    add(stepAt(dance, i), happy)
+    withNotes(ticks.at(-1).rows, i)
   }
 
   return ticks
@@ -63,7 +71,7 @@ const card = animal => {
   const styles = []
   const layers = new Map() // drawing -> the ticks it is on screen
   const artLeft = CARD.left + (CARD.width - ART_WIDTH) / 2
-  const artTop = CARD.top + 3
+  const artTop = CARD.top + 8 - ART_ROWS
   const show = (drawing, tick) => {
     if (drawing) layers.set(drawing, [...(layers.get(drawing) ?? []), tick])
   }
@@ -75,17 +83,17 @@ const card = animal => {
       (column < CARD.left + 2 + STARS[animal.rarity] ||
         column >= CARD.left + CARD.width - 2 - animal.season.length))
 
-  ticks.forEach(({ art, eye, petAge }, tick) => {
+  ticks.forEach(({ rows, age, end }, tick) => {
     show(
-      frameRows(animal, art, eye)
+      rows
         .map((row, i) => text(artLeft, artTop + i, row))
         .join(''),
       tick,
     )
-    if (petAge === null) return
+    if (age === null) return
     const top = CARD.top + 2 - HEART_ROWS + 1
     show(
-      heartRows({ tick: 100 + petAge, since: 100 }, animal, HEART_ROWS, ART_WIDTH)
+      heartRows({ tick: 100 + age, since: 100, petEnd: 100 + end }, animal, HEART_ROWS, ART_WIDTH)
         .flatMap((row, y) =>
           row.map((bit, x) => {
             if (!bit || isTaken(artLeft + x, top + y)) return ''

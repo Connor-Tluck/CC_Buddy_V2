@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { ANIMALS, ART_ROWS, ART_WIDTH, frameRows } from './animals'
+import { danceOf, drawing, newLife, pet, step } from './life'
 
 const VIEW = {}
 const BESIDE = {
@@ -32,19 +33,70 @@ const run = (args: string) => ({
 
 test('every frame fits its box and blinks', () => {
   for (const one of ANIMALS) {
-    const frames = [one.idle, ...one.moves.flat(), ...one.pet]
-    for (const art of frames) {
-      const rows = frameRows(one, art, one.eyes.open)
+    const routines = [one.cuddle, one.dance].flatMap(it => [it.intro, it.loop, it.outro])
+    const poses = [{ art: one.idle }, ...one.moves.flat(), ...routines.flat()]
+    for (const pose of poses) {
+      const { art } = pose
+      const rows = frameRows(one, pose, one.eyes.open)
       expect(rows.length).toBe(ART_ROWS)
       for (const row of rows) expect(row.length).toBe(ART_WIDTH)
       const widest = Math.max(...art.split('\n').map(row => row.length))
       expect(widest <= ART_WIDTH).toBe(true)
+      expect(art.split('\n').length - 1 <= ART_ROWS).toBe(true)
     }
-    const open = frameRows(one, one.idle, one.eyes.open).join()
-    expect(open === frameRows(one, one.idle, one.eyes.blink).join()).toBe(false)
+    const open = frameRows(one, { art: one.idle }, one.eyes.open).join()
+    expect(open === frameRows(one, { art: one.idle }, one.eyes.blink).join()).toBe(false)
     for (const line of [one.quote, ...one.petLines, ...one.idleLines]) {
       expect(line.length < 64).toBe(true)
     }
+  }
+})
+
+test('petting gives a cuddle, then a dance, and settles each time', () => {
+  for (const one of ANIMALS) {
+    const life = newLife()
+    const play = (): Set<string> => {
+      const seen = new Set<string>()
+      pet(life, one)
+      for (let i = 0; i < 60 && life.mode === 'pet'; i += 1) {
+        seen.add(drawing(life, one).join('\n'))
+        step(life, one)
+      }
+      expect(life.mode).toBe('say')
+      return seen
+    }
+    const cuddle = play()
+    const dance = play()
+    expect(cuddle.size >= 5).toBe(true)
+    expect(dance.size >= 5).toBe(true)
+    expect([...cuddle].some(one => /[♪♫]/.test(one))).toBe(false)
+    expect([...dance].some(one => one.includes('♪'))).toBe(true)
+    expect([...dance].some(one => one.includes('♫'))).toBe(true)
+  }
+})
+
+test('petting again keeps it going without starting over', () => {
+  for (const one of ANIMALS) {
+    const life = newLife()
+    pet(life, one)
+    for (let i = 0; i < 10; i += 1) step(life, one)
+    const before = drawing(life, one).join()
+    const end = life.petEnd
+    pet(life, one)
+    expect(drawing(life, one).join()).toBe(before)
+    expect(life.petEnd > end).toBe(true)
+  }
+})
+
+test('its mouth moves while it talks, and it dances alone', () => {
+  for (const one of ANIMALS) {
+    const life = { ...newLife(), mode: 'say' as const, line: one.quote, nextMove: 1000, blinkAt: 1000 }
+    const talking = new Set<string>()
+    for (let tick = 0; tick < 12; tick += 1) talking.add(drawing({ ...life, tick }, one).join())
+    expect(talking.size).toBe(2)
+
+    const alone = { ...newLife(), move: danceOf(one), blinkAt: 1000 }
+    expect(drawing(alone, one).join().includes('♪')).toBe(true)
   }
 })
 
@@ -78,7 +130,7 @@ test('a click brings hearts first and words after', async ($, on) => {
   expect((await ui.findAll({ type: 'Text', text: /____,,\)/, in: key })).length > 0).toBe(true)
   expect((await ui.findAll({ type: 'Text', text: /Belly rubs/, in: key })).length).toBe(0)
 
-  await ui.advance(1400)
+  await ui.advance(2400)
   expect((await ui.findAll({ type: 'Text', text: '♥', in: key })).length).toBe(0)
   expect((await ui.findAll({ type: 'Text', text: /Belly rubs/, in: key })).length > 0).toBe(true)
   await ui.unmount()
@@ -94,7 +146,7 @@ test('it moves by itself', async ($, on) => {
       await ui.advance(200)
       seen.add(JSON.stringify(await ui.drawn({ in: `sprite-${one.id}` })))
     }
-    expect(seen.size > 2).toBe(true)
+    expect(seen.size > 4).toBe(true)
     await ui.unmount()
   }
 })

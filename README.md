@@ -2,8 +2,8 @@
 
 An animated animal friend for [Claude Code](https://claude.com/claude-code) that
 sits to the right of your prompt. Run `/bdy`, pick one of eight animals from a
-snowy selection screen, and it will blink, fidget, talk and enjoy being petted
-while you work.
+snowy selection screen, and it will wander, hop, talk, dance and enjoy being
+petted while you work.
 
 ## Meet the buddies
 
@@ -17,6 +17,11 @@ while you work.
   <img src="images/penguin.svg" width="270" alt="Pebble the penguin, uncommon">
   <img src="images/owl.svg" width="270" alt="Juniper the owl, legendary">
 </p>
+
+Each has its own cuddle, its own dance and tricks of its own: Nimbus nods off,
+Pip blows bubbles, Miso knocks a cup off the desk, Waffles chases its tail,
+Clover nibbles a carrot, Ember dives into the snow, Pebble slides on its belly
+and Juniper turns its head all the way round.
 
 ## Install
 
@@ -64,7 +69,7 @@ claude plugin uninstall bdy@cc-buddy-v2
 | --- | --- |
 | `/bdy` | open the selection screen |
 | `/bdy cat` or `/bdy Miso` | choose one directly |
-| `/bdy pet`, or click your buddy | pet it: hearts, an animation, then it speaks |
+| `/bdy pet`, or click your buddy | pet it: a cuddle with hearts, then it speaks. Pet it again and it dances |
 | `/bdy off` | put it away |
 
 On the selection screen, use left and right to look, space to pet, Enter to
@@ -76,7 +81,9 @@ window only has room for one, the built-in buddy keeps its place.
 ## Add an animal
 
 1. Add an entry to `ANIMALS` in [`bdy/hooks/animals.ts`](bdy/hooks/animals.ts).
-   Art is at most 18 columns by 5 rows, with `@` for each eye.
+   Art is at most 18 columns by 5 rows at rest (6 in motion), with `@` for each
+   eye and `%` for the mouth. Each move is a list of poses that can shift, hop,
+   look around and be held for as long as you like.
 2. Run the tests: `claude plugin test bdy`.
 3. Redraw the pictures above: `node scripts/make-images.mjs` (Node 22.18 or
    later), and add the new one to this README.

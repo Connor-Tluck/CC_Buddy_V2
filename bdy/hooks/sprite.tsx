@@ -3,9 +3,9 @@
 
 import type { ClientModule } from 'claude-code'
 
-import { ART_ROWS, ART_WIDTH, findAnimal } from './animals'
+import { ART_ROWS, ART_WIDTH, findAnimal, restRow } from './animals'
 import type { Bit, Life } from './life'
-import { HEART, TICK_MS, drawing, heartRows, newLife, pet, say, step } from './life'
+import { HEART, TICK_MS, drawing, heartRows, isAtRest, newLife, pet, say, step } from './life'
 
 type Props = { id: string; nudge: number }
 type State = { life: Life; nudge: number; isHovered: boolean }
@@ -27,7 +27,7 @@ const Sprite: ClientModule<Props, State> = (props, surface) => {
     surface.every(TICK_MS, () => {
       const now = surface.state ?? first
       const isResting = !surface.isWindowFocused || surface.isMotionReduced
-      if (isResting && now.life.mode === 'idle') return
+      if (isResting && isAtRest(now.life)) return
       const before = `${now.life.mode}${drawing(now.life, animal).join()}`
       step(now.life, animal)
       const after = `${now.life.mode}${drawing(now.life, animal).join()}`
@@ -44,7 +44,7 @@ const Sprite: ClientModule<Props, State> = (props, surface) => {
       const isOnBuddy =
         event.x >= surface.columns - ART_WIDTH && event.y >= surface.rows - ART_ROWS - 1
       if (event.type === 'down' && isOnBuddy) {
-        pet(now.life)
+        pet(now.life, animal)
         surface.setState({ ...now, isHovered: true })
       } else if (isOnBuddy !== now.isHovered) {
         surface.setState({ ...now, isHovered: isOnBuddy })
@@ -55,11 +55,14 @@ const Sprite: ClientModule<Props, State> = (props, surface) => {
   // `/bdy pet` arrives as a higher number.
   if (props.nudge !== state.nudge) {
     state.nudge = props.nudge
-    pet(state.life)
+    pet(state.life, animal)
   }
 
   const { life, isHovered } = state
   const isPetted = life.mode === 'pet'
+  const art = drawing(life, animal)
+  // The bubble's tail goes just over its head, in the row it jumps into.
+  const tailRow = restRow(animal)
 
   return (
     <Box
@@ -74,18 +77,17 @@ const Sprite: ClientModule<Props, State> = (props, surface) => {
           <Text italic>{life.line}</Text>
         </Box>
       )}
-      {life.mode === 'say' && (
-        <Box width={ART_WIDTH} justifyContent="center">
-          <Text color={animal.color}>\</Text>
-        </Box>
-      )}
       {isPetted &&
         heartRows(life, animal, HEART_ROWS, ART_WIDTH).map(row => (
           <Text wrap="truncate-end">{row.map(bit => bitText(bit))}</Text>
         ))}
-      {drawing(life, animal).map(row => (
-        <Text wrap="truncate-end">{row}</Text>
-      ))}
+      {art.slice(life.mode === 'say' ? tailRow : 0).map((row, index) =>
+        life.mode === 'say' && index === 0 && row.trim() === '' ? (
+          <Text color={animal.color}>{'\\'.padStart(ART_WIDTH / 2).padEnd(ART_WIDTH)}</Text>
+        ) : (
+          <Text wrap="truncate-end">{row}</Text>
+        ),
+      )}
       <Box width={ART_WIDTH} justifyContent="center">
         <Text inverse={isHovered} color={animal.color}>{` ${animal.name} `}</Text>
       </Box>
