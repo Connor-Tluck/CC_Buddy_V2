@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts Claude Code with the /bdy mod loaded for this one session only.
+# Nothing is installed. Plain `claude` never loads it.
+here=$(cd "$(dirname "$0")" && pwd)
+exec claude --plugin-dir "$here/bdy" "$@"

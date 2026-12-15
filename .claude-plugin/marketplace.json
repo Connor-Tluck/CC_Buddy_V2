@@ -1,0 +1,12 @@
+{
+  "name": "cc-buddy-v2",
+  "description": "Animated animal friends for Claude Code.",
+  "owner": { "name": "Connor-Tluck" },
+  "plugins": [
+    {
+      "name": "bdy",
+      "source": "./bdy",
+      "description": "Pick an animated animal friend with /bdy. It lives to the right of the prompt."
+    }
+  ]
+}
